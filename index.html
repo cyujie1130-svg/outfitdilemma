@@ -26,6 +26,7 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .row>div{flex:1}
 .primary{width:100%;margin-top:18px;padding:14px;border:none;border-radius:14px;background:#2b2b2b;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .primary:disabled{opacity:.5}
+.ghost{width:100%;margin-top:8px;padding:12px;border:none;background:none;color:#a89c90;font-size:13px;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .chip{padding:7px 13px;border-radius:20px;background:#F2EDE8;font-size:13px;color:#6b6259;cursor:pointer;border:1px solid transparent}
 .chip.on{background:#FFE9E3;color:#C0472B;border-color:#F3BBA9}
@@ -34,11 +35,13 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .fchip{flex:none;padding:7px 13px;border-radius:20px;background:#F2EDE8;font-size:12.5px;color:#6b6259;cursor:pointer;border:1px solid transparent;white-space:nowrap}
 .fchip.on{background:#2b2b2b;color:#fff;border-color:#2b2b2b}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
-.cell{background:#fff;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.cell{background:#fff;border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 2px 8px rgba(0,0,0,.04);display:block}
 .thumb{aspect-ratio:3/4;background-size:cover;background-position:center;background-color:#eee}
 .meta{padding:8px 10px 2px;font-size:12px;color:#4a443d}
 .meta2{padding:0 10px 10px;font-size:11px;color:#a89c90}
 .meta2 b{color:#C0472B;font-size:12px}
+.delrow{padding:0 10px 10px}
+.delrow button{background:none;border:none;color:#c9a49a;font-size:11.5px;padding:2px 0;cursor:pointer}
 .empty{grid-column:1/-1;text-align:center;color:#a89c90;padding:60px 20px;font-size:13px;line-height:2}
 .fab{position:fixed;bottom:112px;right:calc(50% - 260px + 18px);width:54px;height:54px;border-radius:50%;background:#2b2b2b;color:#fff;border:none;font-size:26px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:20}
 @media(max-width:520px){.fab{right:18px}}
@@ -59,9 +62,14 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .cmt b{color:#C0472B;font-size:12px;margin-right:6px}
 .cmt time{display:block;color:#c4bab0;font-size:11px;margin-top:6px}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:99}
-.sheet>div{background:#fff;width:100%;max-width:520px;margin:0 auto;border-radius:22px 22px 0 0;padding:24px 20px 30px;max-height:90vh;overflow:auto}
+.sheet>div{background:#fff;width:100%;max-width:520px;margin:0 auto;border-radius:22px 22px 0 0;padding:24px 20px 30px;max-height:92vh;overflow:auto}
 .sheet h3{margin:0 0 4px;font-size:16px}
 .sheet p{color:#a89c90;font-size:12px;margin:0 0 16px}
+.agreebody{font-size:13px;line-height:1.95;color:#4a443d;background:#FDFBF9;border-radius:14px;padding:16px;margin:12px 0 4px;max-height:46vh;overflow:auto}
+.agreebody b{color:#2b2b2b}
+.agreebody ol{padding-left:20px;margin:0}
+.agreebody li{margin-bottom:9px}
+.agreebody .foot{color:#a89c90;font-size:12px;margin-top:6px}
 .starline{display:flex;align-items:center;justify-content:space-between;margin:13px 0}
 .starline span:first-child{font-size:13px;color:#6b6259;width:56px}
 .stars{font-size:24px;letter-spacing:4px;cursor:pointer;color:#ddd6ce}
@@ -76,6 +84,8 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .err{padding:60px 24px;text-align:center;color:#C0472B;font-size:13px;line-height:2}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:11px 20px;border-radius:20px;font-size:13px;z-index:999;max-width:80%;text-align:center;line-height:1.6}
 .tip{font-size:11px;color:#a89c90;line-height:1.8;padding:0 20px 10px}
+.reportlink{text-align:center;padding:18px 20px 30px}
+.reportlink button{background:none;border:none;color:#c4bab0;font-size:11.5px;cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -87,10 +97,11 @@ const sb=supabase.createClient(SB_URL,SB_KEY);
 const app=document.getElementById('app');
 let UID=null,PROFILE=null,BUSY=false;
 let FILTER={h:'all',bt:'all'};
+const AGREE_KEY='outfit_agree_v1';
 
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const band=h=>`${h-2}–${h+2}cm`;
-function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600);}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800);}
 function ago(t){const s=(Date.now()-new Date(t).getTime())/1000;if(s<60)return'刚刚';if(s<3600)return Math.floor(s/60)+' 分钟前';if(s<86400)return Math.floor(s/3600)+' 小时前';return Math.floor(s/86400)+' 天前';}
 
 const H_BANDS=[['all','不限身高'],['s','155 以下'],['a','155–165'],['b','165–175'],['c','175 以上']];
@@ -111,6 +122,43 @@ function compressImg(file,maxW=1200,q=0.78){
     };
     img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('这张图读不出来，换张 JPG 试试'));};
     img.src=url;
+  });
+}
+
+function pathOf(u){
+  const i=(u||'').indexOf('/outfits/');
+  if(i<0) return null;
+  return decodeURIComponent(u.slice(i+9).split('?')[0]);
+}
+
+/* ---------- 上传须知（协议） ---------- */
+function ensureAgree(){
+  return new Promise(resolve=>{
+    if(localStorage.getItem(AGREE_KEY)==='1'){resolve(true);return;}
+    const sh=document.createElement('div');
+    sh.className='sheet';
+    sh.innerHTML=`<div>
+      <h3>上传须知</h3>
+      <p>点同意之前，花一分钟看完。就这一页，看完不用再看了</p>
+      <div class="agreebody">
+        <ol>
+          <li><b>照片必须是你自己拍的。</b>别人的照片、商家的商品图、网上找的图，都不要传。</li>
+          <li><b>照片会公开显示在广场上。</b>任何人拿到链接都能看到，也能给它打分、写评论。</li>
+          <li><b>建议不露脸。</b>衣服平铺、挂着拍都行。别拍到校徽、门牌、证件这类能认出你的东西。</li>
+          <li><b>不要传这些：</b>色情低俗、暴力血腥、违法违规、广告导流、别人的肖像、未成年人的照片。</li>
+          <li><b>你可以随时删掉自己传的。</b>在「我的」里点删除，页面和图片文件会一起清掉。</li>
+          <li><b>违规内容会直接删。</b>不另行通知。</li>
+          <li><b>这是个人做的免费项目。</b>不收费、不商用。内容由上传的人负责，出了纠纷由上传的人承担。</li>
+          <li><b>未满 18 岁</b>请在监护人知情同意后再上传。</li>
+        </ol>
+        <div class="foot">点「同意并继续」表示你已读完并接受以上全部内容。</div>
+      </div>
+      <button class="primary" id="ag">同意并继续</button>
+      <button class="ghost" id="no">我再看看</button>
+    </div>`;
+    document.body.appendChild(sh);
+    sh.querySelector('#ag').onclick=()=>{localStorage.setItem(AGREE_KEY,'1');sh.remove();resolve(true);};
+    sh.querySelector('#no').onclick=()=>{sh.remove();resolve(false);};
   });
 }
 
@@ -210,6 +258,15 @@ function cell(o){
   </a>`;
 }
 
+function myCell(o){
+  return `<div class="cell">
+    <a href="#/outfit/${o.id}"><div class="thumb" style="background-image:url('${esc(o.image_urls[0])}')"></div></a>
+    <div class="meta">${band(o.height_cm)} · ${esc(o.body_type)}</div>
+    <div class="meta2">${o.rating_count?'<b>'+o.avg_score+'</b> 分 · '+o.rating_count+' 人评':ago(o.created_at)}</div>
+    <div class="delrow"><button id="d_${o.id}">删除</button></div>
+  </div>`;
+}
+
 /* ---------- 上传 ---------- */
 function renderUpload(){
   const occs=['通勤','约会','逛街','上课','见家长','拍照'];
@@ -217,7 +274,7 @@ function renderUpload(){
   app.innerHTML=`
   <header class="bar"><button class="iconbtn" onclick="location.hash='#/'">返回</button><div class="title">传一套</div><div style="min-width:44px"></div></header>
   <div class="card">
-    <label>照片（1–3 张，平铺图就行，不露脸也可以）</label>
+    <label>照片（1–3 张，平铺图就行，不用露脸）</label>
     <input type="file" id="imgs" accept="image/*" multiple>
     <label>一句话（选填）</label>
     <input id="note" placeholder="比如：180 穿刚好到膝盖">
@@ -233,12 +290,13 @@ function renderUpload(){
       <div class="progtxt" id="pt">准备中…</div>
     </div>
   </div>
-  <p class="tip">发出去之后，所有人都能在广场看到这套，也能给它打分</p>`;
+  <p class="tip">上传照片后将在广场中展示<br>请传你自己拍的照片</p>`;
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>c.classList.toggle('on'));
   document.getElementById('go').onclick=async()=>{
     if(BUSY)return;
     const files=[...document.getElementById('imgs').files].slice(0,3);
     if(!files.length){toast('至少选一张图');return;}
+    if(!await ensureAgree()) return;
     BUSY=true;
     const btn=document.getElementById('go'),pw=document.getElementById('pw'),pf=document.getElementById('pf'),pt=document.getElementById('pt');
     btn.disabled=true;btn.textContent='上传中…';pw.classList.add('on');
@@ -308,7 +366,9 @@ async function renderDetail(id){
   ${list.filter(r=>r.comment).map(r=>`<div class="cmt"><b>匿名</b>${esc(r.comment)}<time>${ago(r.created_at)}</time></div>`).join('')}
   <div style="padding:0 16px 10px">
     ${isOwner?'<button class="primary" id="sh2">把链接发给朋友，让更多人评</button>':(mine?'<button class="primary" disabled>你已经评过了</button>':'<button class="primary" id="rate">给它打个分</button>')}
-  </div>`;
+    ${isOwner?'<button class="ghost" id="del" style="color:#c9a49a">删除这套</button>':''}
+  </div>
+  <div class="reportlink"><button id="rp">举报这套</button></div>`;
   const doShare=()=>{
     const link=location.href;
     if(navigator.share){navigator.share({title:'这套我穿合适吗',url:link}).catch(()=>{});}
@@ -317,6 +377,57 @@ async function renderDetail(id){
   document.getElementById('sh').onclick=doShare;
   if(document.getElementById('sh2'))document.getElementById('sh2').onclick=doShare;
   if(document.getElementById('rate'))document.getElementById('rate').onclick=()=>rateSheet(o.id);
+  if(document.getElementById('del'))document.getElementById('del').onclick=()=>delOutfit(o);
+  document.getElementById('rp').onclick=()=>reportSheet(o.id);
+}
+
+/* ---------- 删除 ---------- */
+async function delOutfit(o){
+  if(!confirm('删了就不在广场上了，图片也会从存储里清掉。确定？')) return;
+  const paths=(o.image_urls||[]).map(pathOf).filter(Boolean);
+  try{
+    await sb.from('ratings').delete().eq('outfit_id',o.id);
+    const {error:re}=await sb.from('outfits').delete().eq('id',o.id);
+    if(re) throw re;
+    if(paths.length){
+      const {error:se}=await sb.storage.from('outfits').remove(paths);
+      if(se) toast('记录已删，但图片没删掉：'+se.message);
+    }
+    toast('已删除');
+    location.hash='#/me';
+  }catch(e){
+    toast('删除失败：'+e.message);
+  }
+}
+
+/* ---------- 举报 ---------- */
+function reportSheet(id){
+  const reasons=['盗图 / 不是本人拍的','色情低俗','广告或垃圾内容','有人身攻击','其他'];
+  const sh=document.createElement('div');
+  sh.className='sheet';
+  sh.innerHTML=`<div>
+    <h3>举报这套</h3><p>选一个原因，会尽快处理</p>
+    <div class="chips" id="rr">${reasons.map(r=>`<span class="chip" data-v="${r}">${r}</span>`).join('')}</div>
+    <input id="rt" placeholder="补充说明（选填）" style="margin-top:14px">
+    <button class="primary" id="send">提交举报</button>
+    <button class="ghost" id="close">取消</button>
+  </div>`;
+  document.body.appendChild(sh);
+  let picked='';
+  sh.querySelectorAll('#rr .chip').forEach(c=>c.onclick=()=>{
+    sh.querySelectorAll('#rr .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');picked=c.dataset.v;
+  });
+  sh.querySelector('#close').onclick=()=>sh.remove();
+  sh.querySelector('#send').onclick=async()=>{
+    if(!picked){toast('先选一个原因');return;}
+    const btn=sh.querySelector('#send');btn.disabled=true;btn.textContent='提交中…';
+    const extra=sh.querySelector('#rt').value.trim();
+    const reason=picked+(extra?'：'+extra:'');
+    const {error}=await sb.from('reports').insert({outfit_id:id,reporter_id:UID,reason});
+    if(error){toast('提交失败：'+error.message);btn.disabled=false;btn.textContent='提交举报';return;}
+    sh.remove();toast('已收到，会尽快看');
+  };
 }
 
 /* ---------- 打分弹窗 ---------- */
@@ -330,7 +441,7 @@ function rateSheet(id){
     ${dims.map(d=>`<div class="starline"><span>${d[1]}</span><div class="stars" data-k="${d[0]}">${'<i>★</i>'.repeat(5)}</div></div>`).join('')}
     <input id="c" placeholder="说一句：适合什么身材 / 值不值" style="margin-top:14px">
     <button class="primary" id="send">提交</button>
-    <button style="width:100%;margin-top:8px;padding:12px;border:none;background:none;color:#a89c90;font-size:13px" id="close">取消</button>
+    <button class="ghost" id="close">取消</button>
   </div>`;
   document.body.appendChild(sh);
   sh.querySelectorAll('.stars').forEach(el=>{
@@ -365,6 +476,7 @@ async function renderMe(){
   app.innerHTML='<div class="loading">加载中…</div>';
   const {data:mine}=await sb.from('outfits').select('*').eq('owner_id',UID).order('created_at',{ascending:false});
   const {data:rs}=await sb.from('ratings').select('*').eq('rater_id',UID).order('created_at',{ascending:false});
+  const list=mine||[];
   app.innerHTML=`
   <header class="bar"><button class="iconbtn" onclick="location.hash='#/'">返回</button><div class="title">我的</div><div style="min-width:44px"></div></header>
   <div class="card">
@@ -372,14 +484,18 @@ async function renderMe(){
     <label>身材档案</label>
     <div style="font-size:14px;line-height:1.9">身高 ${PROFILE.height_cm}cm（展示为 ${band(PROFILE.height_cm)}）<br>体重 ${PROFILE.weight_min}–${PROFILE.weight_max}kg<br>体型 ${esc(PROFILE.body_type)}</div>
   </div>
-  <p class="tip">我传的（${(mine||[]).length}）</p>
+  <p class="tip">我传的（${list.length}）</p>
   <div class="grid" style="padding-bottom:16px">
-    ${(mine||[]).length?(mine||[]).map(cell).join(''):'<div class="empty">还没传过</div>'}
+    ${list.length?list.map(myCell).join(''):'<div class="empty">还没传过</div>'}
   </div>
   <p class="tip">我评过的（${(rs||[]).length}）</p>
   <div class="card" style="padding:6px 20px">
     ${(rs||[]).length?(rs||[]).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #F2EDE8;font-size:13px">给了 ${((r.score_slim+r.score_tall+r.score_quality+r.score_worth)/4*2).toFixed(1)} 分<span style="color:#a89c90;margin-left:8px">${esc(r.comment||'')}</span></div>`).join(''):'<div style="padding:26px 0;text-align:center;color:#a89c90;font-size:13px">还没评过别人的</div>'}
   </div>`;
+  list.forEach(o=>{
+    const b=document.getElementById('d_'+o.id);
+    if(b)b.onclick=()=>delOutfit(o);
+  });
 }
 
 boot();
