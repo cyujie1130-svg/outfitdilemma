@@ -532,7 +532,7 @@ async function renderDetail(id){
   ${list.filter(r=>r.comment).map(r=>`<div class="cmt"><b>匿名</b>${esc(r.comment)}<time>${ago(r.created_at)}</time></div>`).join('')}
   <div style="padding:0 16px 10px">
     ${isOwner?'<button class="primary" id="sh2">把链接发给朋友，让更多人评</button>':(mine?'<button class="primary" disabled>你已经评过了</button>':'<button class="primary" id="rate">给它打个分</button>')}
-    ${isOwner?'<button class="ghost" id="del" style="color:#c9a49a">删除这套</button>':''}
+    ${(isOwner||UID===ADMIN)?`<button class="ghost" id="del" style="color:#c9a49a">${isOwner?'删除这套':'删掉这套（站主）'}</button>`:''}
   </div>
   <div class="reportlink"><button id="rp">举报这套</button></div>`;
   const doShare=()=>{
@@ -560,7 +560,7 @@ async function delOutfit(o){
       if(se) toast('记录已删，但图片没删掉：'+se.message);
     }
     toast('已删除');
-    location.hash='#/me';
+    location.hash=(o.owner_id===UID)?'#/me':'#/';
   }catch(e){
     toast('删除失败：'+e.message);
   }
