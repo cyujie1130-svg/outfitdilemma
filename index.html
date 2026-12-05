@@ -396,7 +396,7 @@ function cell(o){
   return `<a class="cell" href="#/outfit/${o.id}">
     <div class="thumb" style="background-image:url('${esc(o.image_urls[0])}')"></div>
     <div class="meta">${band(o.height_cm)} · ${esc(o.body_type)}</div>
-    <div class="meta2">${o.rating_count?'<b>'+o.avg_score+'</b> · '+o.rating_count+' 人参考':ago(o.created_at)}</div>
+    <div class="meta2">${o.rating_count?'<b>'+o.avg_score+'</b> · '+o.rating_count+' 条建议':ago(o.created_at)}</div>
   </a>`;
 }
 
@@ -404,7 +404,7 @@ function myCell(o){
   return `<div class="cell">
     <a href="#/outfit/${o.id}"><div class="thumb" style="background-image:url('${esc(o.image_urls[0])}')"></div></a>
     <div class="meta">${band(o.height_cm)} · ${esc(o.body_type)}</div>
-    <div class="meta2">${o.status&&o.status!=='approved'?'<b style="color:#a8763c">审核中</b> · 通过后才上广场':(o.rating_count?'<b>'+o.avg_score+'</b> · '+o.rating_count+' 人参考':ago(o.created_at))}</div>
+    <div class="meta2">${o.status&&o.status!=='approved'?'<b style="color:#a8763c">审核中</b> · 通过后才上广场':(o.rating_count?'<b>'+o.avg_score+'</b> · '+o.rating_count+' 条建议':ago(o.created_at))}</div>
     <div class="delrow"><button id="d_${o.id}">删除</button></div>
   </div>`;
 }
@@ -526,12 +526,12 @@ async function renderDetail(id){
   <div class="notewrap">${esc(o.note||'没写说明')}${o.occasions.length?'<br>场合：'+esc(o.occasions.join('、')):''}${o.styles.length?'<br>风格：'+esc(o.styles.join('、')):''}</div>
   ${o.items&&o.items.length?`<div class="itemlist">${o.items.map(t=>`<div><span>${esc(t.name)}</span></div>`).join('')}</div>`:''}
   <div class="scorebox">
-    <div class="total">${total}<small>${n?n+' 人留了参考 · 10 分制':'还没有人留参考'}</small></div>
+    <div class="total">${total}<small>${n?n+' 条建议 · 10 分制':'还没有人给建议'}</small></div>
     ${dims.map(d=>`<div class="dim"><span>${d[0]}</span><div class="dimtrack"><div class="dimfill" style="width:${d[1]==='—'?0:d[1]/5*100}%"></div></div><span class="dimval">${d[1]}</span></div>`).join('')}
   </div>
   ${list.filter(r=>r.comment).map(r=>`<div class="cmt"><b>匿名</b>${esc(r.comment)}<time>${ago(r.created_at)}</time></div>`).join('')}
   <div style="padding:0 16px 10px">
-   ${isOwner?'<button class="primary" id="sh2">把链接发给朋友，多几个参考</button>':(mine?'<button class="primary" disabled>你已经留过参考</button>':'<button class="primary" id="rate">留个参考</button>')}
+   ${isOwner?'<button class="primary" id="sh2">把链接发给朋友，多几个参考</button>':(mine?'<button class="primary" disabled>你已经留过建议</button>':'<button class="primary" id="rate">留个参考</button>')}
     ${(isOwner||UID===ADMIN)?`<button class="ghost" id="del" style="color:#c9a49a">${isOwner?'删除这套':'删掉这套（站主）'}</button>`:''}
   </div>
   <div class="reportlink"><button id="rp">举报这套</button></div>`;
@@ -603,7 +603,7 @@ function rateSheet(id){
   const sh=document.createElement('div');
   sh.className='sheet';
   sh.innerHTML=`<div>
-    <h3>留个参考</h3><p>给后来跟你身材相近的人，一个参考</p>
+    <h3>留个建议</h3><p>给后来跟你身材相近的人，一个建议/p>
     ${dims.map(d=>`<div class="starline"><span>${d[1]}</span><div class="stars" data-k="${d[0]}">${'<i>★</i>'.repeat(5)}</div></div>`).join('')}
     <input id="c" placeholder="说一句：适合什么身材 / 值不值" style="margin-top:14px">
     <button class="primary" id="send">提交</button>
