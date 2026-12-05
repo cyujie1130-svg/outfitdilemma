@@ -104,7 +104,7 @@ const app=document.getElementById('app');
 let UID=null,PROFILE=null,BUSY=false,EMAIL='';
 let FILTER={h:'all',bt:'all'};
 const AGREE_KEY='outfit_agree_v1';
-
+const ADMIN='19b1dd37-46a0-4001-a8b9-e6d7af17afca';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const band=h=>`${h-2}–${h+2}cm`;
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2800);}
@@ -197,6 +197,7 @@ function route(){
   if(h.startsWith('ta/')) return renderTa(h.slice(3));
   if(h==='upload') return renderUpload();
   if(h==='me') return renderMe();
+  if(h==='review') return renderReview();
   renderFeed();
 }
 
@@ -288,7 +289,7 @@ async function feedMore(first){
       const groups=groupRows(FEED.rows);
       if(groups.length>=FEED.shown+PAGE||FEED.done) break;
       const from=FEED.rows.length;
-      let q=sb.from('outfits').select('*');
+      let q=sb.from('outfits').select('*').eq('status','approved');
       q=FEED.sort==='hot'
         ?q.order('avg_score',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false})
         :q.order('created_at',{ascending:false});
@@ -336,7 +337,7 @@ function groupCell(g){
 
 async function renderTa(uid){
   app.innerHTML='<div class="loading">加载中…</div>';
-  const {data,error}=await sb.from('outfits').select('*').eq('owner_id',uid).order('created_at',{ascending:false});
+  const {data,error}=await sb.from('outfits').select('*').eq('owner_id',uid).eq('status','approved').order('created_at',{ascending:false});
   if(error){app.innerHTML='<div class="err">读取失败<br><br>'+esc(error.message)+'</div>';return;}
   const list=data||[];
   app.innerHTML=`
@@ -357,7 +358,7 @@ function myCell(o){
   return `<div class="cell">
     <a href="#/outfit/${o.id}"><div class="thumb" style="background-image:url('${esc(o.image_urls[0])}')"></div></a>
     <div class="meta">${band(o.height_cm)} · ${esc(o.body_type)}</div>
-    <div class="meta2">${o.rating_count?'<b>'+o.avg_score+'</b> 分 · '+o.rating_count+' 人评':ago(o.created_at)}</div>
+    <div class="meta2">${o.status&&o.status!=='approved'?'<b style="color:#a8763c">审核中</b> · 通过后才上广场':(o.rating_count?'<b>'+o.avg_score+'</b> 分 · '+o.rating_count+' 人评':ago(o.created_at))}</div>
     <div class="delrow"><button id="d_${o.id}">删除</button></div>
   </div>`;
 }
@@ -438,7 +439,7 @@ function renderUpload(){
 async function renderDetail(id){
   app.innerHTML='<div class="loading">加载中…</div>';
   const {data:o}=await sb.from('outfits').select('*').eq('id',id).maybeSingle();
-  if(!o){app.innerHTML='<div class="err">这套不存在，或者链接不对</div>';return;}
+  if(!o||(o.status&&o.status!=='approved'&&o.owner_id!==UID)){app.innerHTML='<div class="err">这套不存在，或者链接不对</div>';return;}
   const {data:rs}=await sb.from('ratings').select('*').eq('outfit_id',id).order('created_at',{ascending:false});
   const list=rs||[],n=list.length;
   const avg=k=>n?(list.reduce((s,r)=>s+(r[k]||0),0)/n).toFixed(1):'—';
@@ -612,6 +613,38 @@ async function renderMe(){
     location.reload();
   };
 }
+/* ---------- 审核 ---------- */
+async function renderReview(){
+  if(UID!==ADMIN){app.innerHTML='<div class="err">这个页面只有站主能进</div>';return;}
+  app.innerHTML='<div class="loading">加载中…</div>';
+  const {data,error}=await sb.from('outfits').select('*').eq('status','pending').order('created_at',{ascending:true});
+  if(error){app.innerHTML='<div class="err">读取失败<br><br>'+esc(error.message)+'</div>';return;}
+  const list=data||[];
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" onclick="location.hash='#/me'">返回</button><div class="title">待审（${list.length}）</div><div style="min-width:44px"></div></header>
+  ${list.length?list.map(o=>`<div class="card" style="padding:12px;margin-bottom:12px">
+    <a href="#/outfit/${o.id}" style="text-decoration:none;color:inherit">
+      <div class="thumb" style="border-radius:12px;background-image:url('${esc(o.image_urls[0])}')"></div>
+      <div style="font-size:13px;margin-top:8px">${band(o.height_cm)} · ${esc(o.body_type)} · ${esc(o.note||'没写说明')}</div>
+      <div style="font-size:11px;color:#a89c90;margin-top:4px">${ago(o.created_at)} 传的</div>
+    </a>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="primary" id="ap_${o.id}" style="padding:10px;font-size:13px">通过</button>
+      <button class="ghost" id="dl_${o.id}" style="padding:10px;font-size:13px;color:#c9a49a">删掉</button>
+    </div>
+  </div>`).join(''):'<div class="empty">没有待审的，清空了</div>'}`;
+  list.forEach(o=>{
+    const a=document.getElementById('ap_'+o.id), d=document.getElementById('dl_'+o.id);
+    if(a)a.onclick=async()=>{
+      a.disabled=true;a.textContent='处理中…';
+      const {error}=await sb.from('outfits').update({status:'approved'}).eq('id',o.id);
+      if(error){toast('失败：'+error.message);a.disabled=false;a.textContent='通过';return;}
+      toast('已通过，上广场了');renderReview();
+    };
+    if(d)d.onclick=()=>delOutfit(o);
+  });
+}
+
 /* ---------- 编辑档案 ---------- */
 function editProfile(){
   const sh=document.createElement('div');
