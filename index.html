@@ -625,7 +625,7 @@ function rateSheet(id){
     const comment=sh.querySelector('#c').value.trim();
     const {error}=await sb.from('ratings').insert({outfit_id:id,rater_id:UID,...vals,comment});
     if(error){
-      toast(error.code==='23505'?''你已经留过参考了'':'提交失败：'+error.message);
+    toast(error.code==='23505'?'你已经留过参考了':'提交失败：'+error.message);
       btn.disabled=false;btn.textContent='提交';return;
     }
     const {data:rs}=await sb.from('ratings').select('*').eq('outfit_id',id);
