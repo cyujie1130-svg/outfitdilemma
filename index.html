@@ -43,6 +43,12 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .delrow{padding:0 10px 10px}
 .delrow button{background:none;border:none;color:#c9a49a;font-size:11.5px;padding:2px 0;cursor:pointer}
 .empty{grid-column:1/-1;text-align:center;color:#a89c90;padding:60px 20px;font-size:13px;line-height:2}
+.cell .thumb{position:relative}
+.gcount{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;padding:3px 9px;border-radius:999px;letter-spacing:.2px}
+.morewrap{padding:16px 16px 26px;text-align:center}
+.morebtn{width:100%;padding:13px;border-radius:14px;border:1px solid #e9e0d7;background:#fff;color:#57504a;font-size:13.5px;font-weight:600;cursor:pointer}
+.morebtn:disabled{opacity:.55}
+.endnote{color:#c4bab0;font-size:11.5px;padding:8px 0}
 .fab{position:fixed;bottom:112px;right:calc(50% - 260px + 18px);width:54px;height:54px;border-radius:50%;background:#2b2b2b;color:#fff;border:none;font-size:26px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:20}
 @media(max-width:520px){.fab{right:18px}}
 .bigimg{aspect-ratio:3/4;margin:0 16px;border-radius:18px;background-size:cover;background-position:center;background-color:#eee}
@@ -85,7 +91,7 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .toast{position:fixed;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(0,0,0,.82);color:#fff;padding:11px 20px;border-radius:20px;font-size:13px;z-index:999;max-width:80%;text-align:center;line-height:1.6}
 .tip{font-size:11px;color:#a89c90;line-height:1.8;padding:0 20px 10px}
 .reportlink{text-align:center;padding:18px 20px 30px}
-.reportlink button{background:none;border:none;color:#c4bab0;font-size:11.5px;cursor:pointer;text-decoration:underline}
+.reportlink button{background:none;border:none;color:#8a7f75;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px 2px}
 </style>
 </head>
 <body>
@@ -187,6 +193,7 @@ function route(){
   window.scrollTo(0,0);
   if(!PROFILE) return renderSetup();
   if(h.startsWith('outfit/')) return renderDetail(h.slice(7));
+  if(h.startsWith('ta/')) return renderTa(h.slice(3));
   if(h==='upload') return renderUpload();
   if(h==='me') return renderMe();
   renderFeed();
@@ -226,12 +233,24 @@ function renderSetup(){
 }
 
 /* ---------- 广场 ---------- */
+const FEED={key:'',sort:'new',rows:[],shown:0,done:false,loading:false};
+const PAGE=12, BATCH=24;
+
+function matchF(o){return inBand(o.height_cm,FILTER.h)&&(FILTER.bt==='all'||o.body_type===FILTER.bt);}
+
+function groupRows(rows){
+  const map=new Map(),order=[];
+  rows.filter(matchF).forEach(o=>{
+    if(!map.has(o.owner_id)){map.set(o.owner_id,[]);order.push(o.owner_id);}
+    map.get(o.owner_id).push(o);
+  });
+  return order.map(k=>({owner:k,items:map.get(k)}));
+}
+
 async function renderFeed(){
-  app.innerHTML='<div class="loading">加载中…</div>';
-  const {data:list,error}=await sb.from('outfits').select('*').order('created_at',{ascending:false}).limit(80);
-  if(error){app.innerHTML='<div class="err">读取失败<br><br>'+esc(error.message)+'</div>';return;}
-  const all=list||[];
-  const arr=all.filter(o=>inBand(o.height_cm,FILTER.h)&&(FILTER.bt==='all'||o.body_type===FILTER.bt));
+  const key=FILTER.h+'|'+FILTER.bt+'|'+FEED.sort;
+  if(FEED.key!==key) FEED.key=key;
+  FEED.rows=[];FEED.shown=0;FEED.done=false;
   app.innerHTML=`
   <header class="bar"><div class="brand">穿得上吗</div><button class="iconbtn r" onclick="location.hash='#/me'">我的</button></header>
   <div class="hero" style="padding:6px 20px 12px"><p>看看和你身材差不多的人，穿这套是什么效果</p></div>
@@ -242,12 +261,87 @@ async function renderFeed(){
     <span class="fchip ${FILTER.bt==='all'?'on':''}" data-b="all">全部体型</span>
     ${BT.map(b=>`<span class="fchip ${FILTER.bt===b?'on':''}" data-b="${b}">${b}</span>`).join('')}
   </div>
-  <div class="grid">
-    ${arr.length?arr.map(cell).join(''):'<div class="empty">这个筛选下还没有穿搭<br>换个条件，或者点 ＋ 传第一套</div>'}
+  <div class="filters" id="fs">
+    <span class="fchip ${FEED.sort==='new'?'on':''}" data-s="new">最新</span>
+    <span class="fchip ${FEED.sort==='hot'?'on':''}" data-s="hot">最热</span>
   </div>
+  <div class="grid" id="fg"></div>
+  <div class="morewrap" id="mw"></div>
   <button class="fab" onclick="location.hash='#/upload'">＋</button>`;
   document.querySelectorAll('#fh .fchip').forEach(el=>el.onclick=()=>{FILTER.h=el.dataset.h;renderFeed();});
   document.querySelectorAll('#fb .fchip').forEach(el=>el.onclick=()=>{FILTER.bt=el.dataset.b;renderFeed();});
+  document.querySelectorAll('#fs .fchip').forEach(el=>el.onclick=()=>{if(FEED.sort!==el.dataset.s){FEED.sort=el.dataset.s;renderFeed();}});
+  await feedMore(true);
+}
+
+async function feedMore(first){
+  if(FEED.loading) return;
+  FEED.loading=true;
+  const grid=document.getElementById('fg'), mw=document.getElementById('mw');
+  if(!grid){FEED.loading=false;return;}
+  if(first) grid.innerHTML='<div class="loading">加载中…</div>';
+  if(mw) mw.innerHTML='<div class="endnote">加载中…</div>';
+  try{
+    let rounds=0;
+    while(rounds<3){
+      const groups=groupRows(FEED.rows);
+      if(groups.length>=FEED.shown+PAGE||FEED.done) break;
+      const from=FEED.rows.length;
+      let q=sb.from('outfits').select('*');
+      q=FEED.sort==='hot'
+        ?q.order('avg_score',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false})
+        :q.order('created_at',{ascending:false});
+      const {data,error}=await q.range(from,from+BATCH-1);
+      if(error){
+        if(first) grid.innerHTML='<div class="err">读取失败<br><br>'+esc(error.message)+'</div>';
+        if(mw) mw.innerHTML='';
+        FEED.loading=false;return;
+      }
+      const got=data||[];
+      FEED.rows=FEED.rows.concat(got);
+      if(got.length<BATCH) FEED.done=true;
+      rounds++;
+    }
+    const groups=groupRows(FEED.rows);
+    if(first) grid.innerHTML='';
+    const slice=groups.slice(FEED.shown,FEED.shown+PAGE);
+    grid.insertAdjacentHTML('beforeend',slice.map(g=>g.items.length>1?groupCell(g):cell(g.items[0])).join(''));
+    FEED.shown+=slice.length;
+
+    if(!groups.length){
+      grid.innerHTML = FEED.rows.length===0
+        ? '<div class="empty">这儿还空着。<br>第一个人总得有点勇气 →</div>'
+        : '<div class="empty">翻遍了，啥也没有。<br>＋ 在右下角，你说了算</div>';
+      mw.innerHTML='';
+      FEED.loading=false;return;
+    }
+    if(FEED.shown<groups.length||!FEED.done){
+      mw.innerHTML='<button class="morebtn" id="mm">加载更多</button>';
+      document.getElementById('mm').onclick=()=>feedMore(false);
+    }else{
+      mw.innerHTML='<div class="endnote">到底了，就这些</div>';
+    }
+  }finally{FEED.loading=false;}
+}
+
+function groupCell(g){
+  const c=g.items[0];
+  return `<a class="cell" href="#/ta/${g.owner}">
+    <div class="thumb" style="background-image:url('${esc(c.image_urls[0])}')"><span class="gcount">TA 的 ${g.items.length} 套</span></div>
+    <div class="meta">${band(c.height_cm)} · ${esc(c.body_type)}</div>
+    <div class="meta2">点开看 TA 的全部</div>
+  </a>`;
+}
+
+async function renderTa(uid){
+  app.innerHTML='<div class="loading">加载中…</div>';
+  const {data,error}=await sb.from('outfits').select('*').eq('owner_id',uid).order('created_at',{ascending:false});
+  if(error){app.innerHTML='<div class="err">读取失败<br><br>'+esc(error.message)+'</div>';return;}
+  const list=data||[];
+  app.innerHTML=`
+  <header class="bar"><button class="iconbtn" onclick="location.hash='#/'">返回</button><div class="title">TA 的 ${list.length} 套</div><div style="min-width:44px"></div></header>
+  <div class="grid" style="padding-top:12px">${list.map(cell).join('')}</div>
+  <div style="height:36px"></div>`;
 }
 
 function cell(o){
@@ -502,3 +596,4 @@ boot();
 </script>
 </body>
 </html>
+<!-- （注：内容由AI生成） -->
