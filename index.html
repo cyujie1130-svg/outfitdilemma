@@ -244,6 +244,7 @@ document.getElementById('save').onclick=async()=>{
 /* ---------- 广场 ---------- */
 const FEED={key:'',sort:'new',rows:[],shown:0,done:false,loading:false};
 const PAGE=12, BATCH=24;
+let BTS=[];   // 站内出现过的自定义体型
 
 function matchF(o){return inBand(o.height_cm,FILTER.h)&&(FILTER.bt==='all'||o.body_type===FILTER.bt);}
 
@@ -257,6 +258,10 @@ function groupRows(rows){
 }
 
 async function renderFeed(){
+    if(!BTS.length){
+    const {data:_bt}=await sb.from('outfits').select('body_type').eq('status','approved').limit(1000);
+    BTS=[...new Set((_bt||[]).map(r=>r.body_type).filter(Boolean))].filter(t=>!BT.includes(t));
+  }
   const key=FILTER.h+'|'+FILTER.bt+'|'+FEED.sort;
   if(FEED.key!==key) FEED.key=key;
   FEED.rows=[];FEED.shown=0;FEED.done=false;
@@ -267,9 +272,11 @@ async function renderFeed(){
     ${H_BANDS.map(b=>`<span class="fchip ${FILTER.h===b[0]?'on':''}" data-h="${b[0]}">${b[1]}</span>`).join('')}
   </div>
   <div class="filters" id="fb">
-    <span class="fchip ${FILTER.bt==='all'?'on':''}" data-b="all">全部体型</span>
-    ${BT.map(b=>`<span class="fchip ${FILTER.bt===b?'on':''}" data-b="${b}">${b}</span>`).join('')}
+        <span class="fchip ${FILTER.bt==='all'?'on':''}" data-b="all">全部体型</span>
+    ${[...BT,...BTS].map(b=>`<span class="fchip ${FILTER.bt===b?'on':''}" data-b="${b}">${b}</span>`).join('')}
+    <span class="fchip" id="btsearch" style="border:1px dashed #d9cfc4;background:transparent;color:#8a7f75">搜体型 +</span>
   </div>
+  <input id="btq" placeholder="打几个字，回车就筛" style="display:none;margin:8px 20px 0;width:calc(100% - 40px)">
   <div class="filters" id="fs">
     <span class="fchip ${FEED.sort==='new'?'on':''}" data-s="new">最新</span>
     <span class="fchip ${FEED.sort==='hot'?'on':''}" data-s="hot">最热</span>
@@ -278,7 +285,19 @@ async function renderFeed(){
   <div class="morewrap" id="mw"></div>
   <button class="fab" onclick="location.hash='#/upload'">＋</button>`;
   document.querySelectorAll('#fh .fchip').forEach(el=>el.onclick=()=>{FILTER.h=el.dataset.h;renderFeed();});
-  document.querySelectorAll('#fb .fchip').forEach(el=>el.onclick=()=>{FILTER.bt=el.dataset.b;renderFeed();});
+    document.querySelectorAll('#fb .fchip[data-b]').forEach(el=>el.onclick=()=>{FILTER.bt=el.dataset.b;renderFeed();});
+  const bsr=document.getElementById('btsearch'),bq=document.getElementById('btq');
+  bsr.onclick=()=>{bq.style.display=bq.style.display==='none'?'block':'none';if(bq.style.display!=='none')bq.focus();};
+  bq.onkeydown=e=>{
+    if(e.key!=='Enter')return;
+    e.preventDefault();
+    const v=bq.value.trim();
+    if(!v)return;
+    const all=[...BT,...BTS];
+    const hit=all.find(t=>t===v)||all.find(t=>t.includes(v));
+    if(!hit){toast('站里还没有「'+v+'」这个体型');return;}
+    FILTER.bt=hit;renderFeed();
+  };
   document.querySelectorAll('#fs .fchip').forEach(el=>el.onclick=()=>{if(FEED.sort!==el.dataset.s){FEED.sort=el.dataset.s;renderFeed();}});
   await feedMore(true);
 }
@@ -457,7 +476,7 @@ function renderUpload(){
       });
       if(error) throw error;
       setP(100,'发布成功');
-      location.hash='#/';
+      BTS=[];location.hash='#/';
     }catch(e){
       toast('上传失败：'+(e.message||e.error_description||'未知错误'));
       btn.disabled=false;btn.textContent='发布到广场';pw.classList.remove('on');
