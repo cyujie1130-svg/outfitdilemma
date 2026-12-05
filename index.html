@@ -531,7 +531,7 @@ async function renderDetail(id){
   </div>
   ${list.filter(r=>r.comment).map(r=>`<div class="cmt"><b>匿名</b>${esc(r.comment)}<time>${ago(r.created_at)}</time></div>`).join('')}
   <div style="padding:0 16px 10px">
-   ${isOwner?'<button class="primary" id="sh2">把链接发给朋友，多几个参考</button>':(mine?'<button class="primary" disabled>你已经留过建议</button>':'<button class="primary" id="rate">留个参考</button>')}
+   ${isOwner?'<button class="primary" id="sh2">把链接发给朋友，多几个参考</button>':(mine?'<button class="primary" disabled>你已经留过建议</button>':'<button class="primary" id="rate">留个建议</button>')}
     ${(isOwner||UID===ADMIN)?`<button class="ghost" id="del" style="color:#c9a49a">${isOwner?'删除这套':'删掉这套（站主）'}</button>`:''}
   </div>
   <div class="reportlink"><button id="rp">举报这套</button></div>`;
@@ -625,7 +625,7 @@ function rateSheet(id){
     const comment=sh.querySelector('#c').value.trim();
     const {error}=await sb.from('ratings').insert({outfit_id:id,rater_id:UID,...vals,comment});
     if(error){
-    toast(error.code==='23505'?'你已经留过参考了':'提交失败：'+error.message);
+    toast(error.code==='23505'?'你已经留过建议了':'提交失败：'+error.message);
       btn.disabled=false;btn.textContent='提交';return;
     }
     const {data:rs}=await sb.from('ratings').select('*').eq('outfit_id',id);
@@ -671,9 +671,9 @@ async function renderMe(){
   <div class="grid" style="padding-bottom:16px">
     ${list.length?list.map(myCell).join(''):'<div class="empty">还没传过</div>'}
   </div>
-  <p class="tip">我留过的参考（${(rs||[]).length}）</p>
+  <p class="tip">我留过的建议（${(rs||[]).length}）</p>
   <div class="card" style="padding:6px 20px">
-    ${(rs||[]).length?(rs||[]).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #F2EDE8;font-size:13px">留了 ${((r.score_slim+r.score_tall+r.score_quality+r.score_worth)/4*2).toFixed(1)} 分<span style="color:#a89c90;margin-left:8px">${esc(r.comment||'')}</span></div>`).join(''):'<div style="padding:26px 0;text-align:center;color:#a89c90;font-size:13px">还没给别人留过参考</div>'}
+    ${(rs||[]).length?(rs||[]).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #F2EDE8;font-size:13px">留了 ${((r.score_slim+r.score_tall+r.score_quality+r.score_worth)/4*2).toFixed(1)} 分<span style="color:#a89c90;margin-left:8px">${esc(r.comment||'')}</span></div>`).join(''):'<div style="padding:26px 0;text-align:center;color:#a89c90;font-size:13px">还没给别人留过建议</div>'}
   </div>`;
     list.forEach(o=>{
     const b=document.getElementById('d_'+o.id);
