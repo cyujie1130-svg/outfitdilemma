@@ -671,9 +671,9 @@ async function renderMe(){
   <div class="grid" style="padding-bottom:16px">
     ${list.length?list.map(myCell).join(''):'<div class="empty">还没传过</div>'}
   </div>
-  <p class="tip">我评过的（${(rs||[]).length}）</p>
+  <p class="tip">我留过的参考（${(rs||[]).length}）</p>
   <div class="card" style="padding:6px 20px">
-    ${(rs||[]).length?(rs||[]).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #F2EDE8;font-size:13px">给了 ${((r.score_slim+r.score_tall+r.score_quality+r.score_worth)/4*2).toFixed(1)} 分<span style="color:#a89c90;margin-left:8px">${esc(r.comment||'')}</span></div>`).join(''):'<div style="padding:26px 0;text-align:center;color:#a89c90;font-size:13px">还没评过别人的</div>'}
+    ${(rs||[]).length?(rs||[]).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #F2EDE8;font-size:13px">留了 ${((r.score_slim+r.score_tall+r.score_quality+r.score_worth)/4*2).toFixed(1)} 分<span style="color:#a89c90;margin-left:8px">${esc(r.comment||'')}</span></div>`).join(''):'<div style="padding:26px 0;text-align:center;color:#a89c90;font-size:13px">还没给别人留过参考</div>'}
   </div>`;
     list.forEach(o=>{
     const b=document.getElementById('d_'+o.id);
