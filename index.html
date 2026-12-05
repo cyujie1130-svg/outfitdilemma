@@ -101,7 +101,7 @@ const SB_URL='https://hxabidiobradrixsswhu.supabase.co';
 const SB_KEY='sb_publishable_f0jkEoxfAe2dNFIxE-usxw_-fycmsVd';
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const app=document.getElementById('app');
-let UID=null,PROFILE=null,BUSY=false;
+let UID=null,PROFILE=null,BUSY=false,EMAIL='';
 let FILTER={h:'all',bt:'all'};
 const AGREE_KEY='outfit_agree_v1';
 
@@ -178,6 +178,7 @@ async function boot(){
     const {data:{user},error:ue}=await sb.auth.getUser();
     if(ue||!user) throw ue||new Error('没有拿到用户身份');
     UID=user.id;
+    EMAIL=user.email||'';
     const {data}=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();
     PROFILE=data||null;
   }catch(e){
@@ -578,7 +579,16 @@ async function renderMe(){
     <label>身材档案</label>
     <div style="font-size:14px;line-height:1.9">身高 ${PROFILE.height_cm}cm（展示为 ${band(PROFILE.height_cm)}）<br>体重 ${PROFILE.weight_min}–${PROFILE.weight_max}kg<br>体型 ${esc(PROFILE.body_type)}</div>
   </div>
-  <p class="tip">我传的（${list.length}）</p>
+    <div class="card">
+    <label>账号</label>
+    ${EMAIL
+      ?`<div style="font-size:14px;line-height:1.9">已登录：${esc(EMAIL)}<br><span style="color:#a89c90;font-size:12px">换设备用这个邮箱登录，穿搭都还在</span></div>
+        <button class="ghost" id="signout">退出登录</button>`
+      :`<div style="font-size:13px;color:#8a7f76;line-height:1.8">你现在是游客身份，只在当前浏览器有效。绑个邮箱，换手机也能登回来。</div>
+        <button class="primary" id="bind" style="margin-top:12px">绑定邮箱，保住我的穿搭</button>
+        <button class="ghost" id="signin">我有账号，去登录</button>`}
+  </div>
+<p class="tip">我传的（${list.length}）</p>
   <div class="grid" style="padding-bottom:16px">
     ${list.length?list.map(myCell).join(''):'<div class="empty">还没传过</div>'}
   </div>
@@ -586,11 +596,84 @@ async function renderMe(){
   <div class="card" style="padding:6px 20px">
     ${(rs||[]).length?(rs||[]).map(r=>`<div style="padding:12px 0;border-bottom:1px solid #F2EDE8;font-size:13px">给了 ${((r.score_slim+r.score_tall+r.score_quality+r.score_worth)/4*2).toFixed(1)} 分<span style="color:#a89c90;margin-left:8px">${esc(r.comment||'')}</span></div>`).join(''):'<div style="padding:26px 0;text-align:center;color:#a89c90;font-size:13px">还没评过别人的</div>'}
   </div>`;
-  list.forEach(o=>{
+    list.forEach(o=>{
     const b=document.getElementById('d_'+o.id);
     if(b)b.onclick=()=>delOutfit(o);
   });
+  const bd=document.getElementById('bind'),si=document.getElementById('signin'),so=document.getElementById('signout');
+  if(bd)bd.onclick=bindSheet;
+  if(si)si.onclick=loginSheet;
+  if(so)so.onclick=async()=>{
+    if(!confirm('退出后这个浏览器会变成新的游客身份。之前传的还在原账号里，用邮箱能登回来。确定退出？'))return;
+    await sb.auth.signOut();
+    location.reload();
+  };
 }
+
+/* ---------- 账号：绑定 / 登录 ---------- */
+function authErr(m){
+  if(/already registered|already been registered/i.test(m))return'这个邮箱已经注册过了，直接去登录';
+  if(/Invalid login credentials/i.test(m))return'邮箱或密码不对';
+  if(/Email not confirmed/i.test(m))return'邮箱还没验证，去邮箱里点一下确认链接';
+  if(/Password should be at least/i.test(m))return'密码至少 6 位';
+  if(/invalid/i.test(m)&&/email/i.test(m))return'邮箱格式不对';
+  if(/rate limit|too many/i.test(m))return'试太多次了，等一分钟再试';
+  return m;
+}
+
+function bindSheet(){
+  const sh=document.createElement('div');
+  sh.className='sheet';
+  sh.innerHTML=`<div>
+    <h3>绑定邮箱</h3><p>绑完这个身份就跟着邮箱走了，换手机用邮箱登录，穿搭都在</p>
+    <input id="be" type="email" inputmode="email" placeholder="你的邮箱" autocomplete="email">
+    <input id="bp" type="password" placeholder="设个密码，至少 6 位" autocomplete="new-password" style="margin-top:10px">
+    <input id="bp2" type="password" placeholder="再输一次密码" autocomplete="new-password" style="margin-top:10px">
+    <button class="primary" id="ok">绑定</button>
+    <button class="ghost" id="no">取消</button>
+  </div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('#no').onclick=()=>sh.remove();
+  sh.querySelector('#ok').onclick=async()=>{
+    const email=sh.querySelector('#be').value.trim();
+    const p=sh.querySelector('#bp').value, p2=sh.querySelector('#bp2').value;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('邮箱格式不对');return;}
+    if(p.length<6){toast('密码至少 6 位');return;}
+    if(p!==p2){toast('两次密码不一样');return;}
+    const btn=sh.querySelector('#ok');btn.disabled=true;btn.textContent='绑定中…';
+    const {error}=await sb.auth.updateUser({email,password:p});
+    if(error){toast(authErr(error.message));btn.disabled=false;btn.textContent='绑定';return;}
+    sh.remove();
+    EMAIL=email;
+    toast('绑好了。以后换设备用这个邮箱登录');
+    renderMe();
+  };
+}
+
+function loginSheet(){
+  const sh=document.createElement('div');
+  sh.className='sheet';
+  sh.innerHTML=`<div>
+    <h3>登录</h3><p>用绑定过的邮箱和密码登录</p>
+    <input id="le" type="email" inputmode="email" placeholder="邮箱" autocomplete="email">
+    <input id="lp" type="password" placeholder="密码" autocomplete="current-password" style="margin-top:10px">
+    <button class="primary" id="ok">登录</button>
+    <button class="ghost" id="no">取消</button>
+  </div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('#no').onclick=()=>sh.remove();
+  sh.querySelector('#ok').onclick=async()=>{
+    const email=sh.querySelector('#le').value.trim();
+    const p=sh.querySelector('#lp').value;
+    if(!email||!p){toast('邮箱和密码都得填');return;}
+    const btn=sh.querySelector('#ok');btn.disabled=true;btn.textContent='登录中…';
+    const {error}=await sb.auth.signInWithPassword({email,password:p});
+    if(error){toast(authErr(error.message));btn.disabled=false;btn.textContent='登录';return;}
+    sh.remove();
+    location.reload();
+  };
+}
+
 
 boot();
 </script>
