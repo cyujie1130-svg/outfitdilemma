@@ -111,7 +111,7 @@ function toast(m){const d=document.createElement('div');d.className='toast';d.te
 function ago(t){const s=(Date.now()-new Date(t).getTime())/1000;if(s<60)return'刚刚';if(s<3600)return Math.floor(s/60)+' 分钟前';if(s<86400)return Math.floor(s/3600)+' 小时前';return Math.floor(s/86400)+' 天前';}
 
 const H_BANDS=[['all','不限身高'],['s','155 以下'],['a','155–165'],['b','165–175'],['c','175 以上']];
-const BT=['梨形','苹果','H型','沙漏'];
+const BT=['梨形','苹果','H型','沙漏','倒三角','O型'];
 function inBand(h,code){if(code==='all')return true;if(code==='s')return h<155;if(code==='a')return h>=155&&h<165;if(code==='b')return h>=165&&h<175;return h>=175;}
 
 function compressImg(file,maxW=1200,q=0.78){
@@ -210,7 +210,10 @@ function renderSetup(){
     <input id="nick" placeholder="随便叫什么都行" maxlength="12">
     <div class="row">
       <div><label>身高 cm</label><input id="h" type="number" inputmode="numeric" placeholder="168"></div>
-      <div><label>体型</label><select id="bt">${BT.map(t=>`<option>${t}</option>`).join('')}</select></div>
+            <div><label>体型</label>
+        <select id="bt">${BT.map(t=>`<option>${t}</option>`).join('')}<option value="__secret">保密</option><option value="__other">其他（自己写）</option></select>
+        <input id="btx" maxlength="8" placeholder="比如 溜肩窄胯" style="display:none;margin-top:6px">
+      </div>
     </div>
     <div class="row">
       <div><label>体重下限 kg</label><input id="wmin" type="number" inputmode="numeric" placeholder="50"></div>
@@ -219,10 +222,14 @@ function renderSetup(){
     <button class="primary" id="save">保存，开始</button>
   </div>
   <p class="tip">展示时只显示区间（如 166–170cm / 50–55kg），不显示精确数字</p>`;
-  document.getElementById('save').onclick=async()=>{
+    const bts=document.getElementById('bt'),btx=document.getElementById('btx');
+  bts.onchange=()=>{btx.style.display=bts.value==='__other'?'block':'none';if(bts.value==='__other')btx.focus();};
+document.getElementById('save').onclick=async()=>{
     const nickname=document.getElementById('nick').value.trim()||'匿名';
     const height_cm=+document.getElementById('h').value;
-    const body_type=document.getElementById('bt').value;
+    let body_type=bts.value;
+    if(body_type==='__other')body_type=btx.value.trim()||'其他';
+    else if(body_type==='__secret')body_type='保密';
     const weight_min=+document.getElementById('wmin').value;
     const weight_max=+document.getElementById('wmax').value;
     if(!height_cm||!weight_min||!weight_max){toast('身高体重都得填');return;}
@@ -365,8 +372,8 @@ function myCell(o){
 
 /* ---------- 上传 ---------- */
 function renderUpload(){
-  const occs=['通勤','约会','逛街','上课','见家长','拍照'];
-  const stys=['通勤','甜酷','老钱','街头','极简'];
+  const occs=['通勤','约会','逛街','上课','见家长','拍照','面试','聚会','旅行','运动','居家','正式场合'];
+  const stys=['通勤','甜酷','老钱','街头','极简','韩系','日系','休闲运动','复古','机能','度假','中性'];
   app.innerHTML=`
   <header class="bar"><button class="iconbtn" onclick="location.hash='#/'">返回</button><div class="title">传一套</div><div style="min-width:44px"></div></header>
   <div class="card">
@@ -377,9 +384,11 @@ function renderUpload(){
     <label>单品（选填，一行一件）</label>
     <textarea id="items" rows="3" placeholder="黑色针织衫 199&#10;直筒牛仔裤 259"></textarea>
     <label>场合</label>
-    <div class="chips" id="occ">${occs.map(t=>`<span class="chip" data-v="${t}">${t}</span>`).join('')}</div>
+    <div class="chips" id="occ">${occs.map(t=>`<span class="chip" data-v="${t}">${t}</span>`).join('')}<span class="chip more" data-more="occ" style="border:1px dashed #d9cfc4;background:transparent;color:#8a7f75">其他 +</span></div>
+    <input id="occ_in" maxlength="8" placeholder="自己写一个，回车加上（8 字内）" style="display:none;margin-top:8px">
     <label>风格</label>
-    <div class="chips" id="sty">${stys.map(t=>`<span class="chip" data-v="${t}">${t}</span>`).join('')}</div>
+    <div class="chips" id="sty">${stys.map(t=>`<span class="chip" data-v="${t}">${t}</span>`).join('')}<span class="chip more" data-more="sty" style="border:1px dashed #d9cfc4;background:transparent;color:#8a7f75">其他 +</span></div>
+    <input id="sty_in" maxlength="8" placeholder="自己写一个，回车加上（8 字内）" style="display:none;margin-top:8px">
     <button class="primary" id="go">发布到广场</button>
     <div class="progwrap" id="pw">
       <div class="progtrack"><div class="progfill" id="pf"></div></div>
@@ -387,7 +396,29 @@ function renderUpload(){
     </div>
   </div>
   <p class="tip">上传照片后将在广场中展示<br>请传你自己拍的照片</p>`;
-  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>c.classList.toggle('on'));
+    document.querySelectorAll('.chip').forEach(c=>{if(c.dataset.v)c.onclick=()=>c.classList.toggle('on');});
+  document.querySelectorAll('.chip.more').forEach(m=>m.onclick=()=>{
+    const inp=document.getElementById(m.dataset.more+'_in');
+    inp.style.display=inp.style.display==='none'?'block':'none';
+    if(inp.style.display!=='none')inp.focus();
+  });
+  ['occ','sty'].forEach(k=>{
+    const inp=document.getElementById(k+'_in');
+    inp.onkeydown=e=>{
+      if(e.key!=='Enter')return;
+      e.preventDefault();
+      const v=inp.value.trim().slice(0,8);
+      if(!v)return;
+      const host=document.getElementById(k);
+      if([...host.querySelectorAll('.chip')].some(c=>(c.dataset.v||'')===v)){inp.value='';return;}
+      const sp=document.createElement('span');
+      sp.className='chip on';sp.dataset.v=v;sp.textContent=v;
+      sp.onclick=()=>sp.classList.toggle('on');
+      host.insertBefore(sp,host.querySelector('.chip.more'));
+      inp.value='';
+    };
+  });
+
   document.getElementById('go').onclick=async()=>{
     if(BUSY)return;
     const files=[...document.getElementById('imgs').files].slice(0,3);
@@ -664,7 +695,11 @@ function editProfile(){
     <input id="pn" maxlength="12" value="${esc(PROFILE.nickname)}">
     <div class="row">
       <div><label>身高 cm</label><input id="ph" type="number" inputmode="numeric" value="${PROFILE.height_cm}"></div>
-      <div><label>体型</label><select id="pt">${BT.map(t=>`<option${t===PROFILE.body_type?' selected':''}>${t}</option>`).join('')}</select></div>
+      <div><label>体型</label>
+        <select id="pt">${BT.map(t=>`<option${t===PROFILE.body_type?' selected':''}>${t}</option>`).join('')}<option value="__secret"${PROFILE.body_type==='保密'?' selected':''}>保密</option><option value="__other"${(BT.includes(PROFILE.body_type)||PROFILE.body_type==='保密')?'':' selected'}>其他（自己写）</option></select>
+        <input id="ptx" maxlength="8" placeholder="比如 溜肩窄胯" value="${(BT.includes(PROFILE.body_type)||PROFILE.body_type==='保密')?'':esc(PROFILE.body_type)}" style="display:${(BT.includes(PROFILE.body_type)||PROFILE.body_type==='保密')?'none':'block'};margin-top:6px">
+      </div>
+
     </div>
     <div class="row">
       <div><label>体重下限 kg</label><input id="pw1" type="number" inputmode="numeric" value="${PROFILE.weight_min}"></div>
@@ -674,11 +709,15 @@ function editProfile(){
     <button class="ghost" id="no">取消</button>
   </div>`;
   document.body.appendChild(sh);
+  const pts=sh.querySelector('#pt'),ptx=sh.querySelector('#ptx');
+  pts.onchange=()=>{ptx.style.display=pts.value==='__other'?'block':'none';if(pts.value==='__other')ptx.focus();};
   sh.querySelector('#no').onclick=()=>sh.remove();
   sh.querySelector('#ok').onclick=async()=>{
     const nickname=sh.querySelector('#pn').value.trim()||'匿名';
     const height_cm=+sh.querySelector('#ph').value;
-    const body_type=sh.querySelector('#pt').value;
+    let body_type=pts.value;
+    if(body_type==='__other')body_type=ptx.value.trim()||'其他';
+    else if(body_type==='__secret')body_type='保密';
     const weight_min=+sh.querySelector('#pw1').value;
     const weight_max=+sh.querySelector('#pw2').value;
     if(!height_cm||!weight_min||!weight_max){toast('身高体重都得填');return;}
