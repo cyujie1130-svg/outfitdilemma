@@ -572,6 +572,8 @@ async function renderMe(){
   app.innerHTML='<div class="loading">加载中…</div>';
   const {data:mine}=await sb.from('outfits').select('*').eq('owner_id',UID).order('created_at',{ascending:false});
   const {data:rs}=await sb.from('ratings').select('*').eq('rater_id',UID).order('created_at',{ascending:false});
+  let pend=0;
+  if(UID===ADMIN){const {count}=await sb.from('outfits').select('*',{count:'exact',head:true}).eq('status','pending');pend=count||0;}
   const list=mine||[];
   app.innerHTML=`
   <header class="bar"><button class="iconbtn" onclick="location.hash='#/'">返回</button><div class="title">我的</div><div style="min-width:44px"></div></header>
@@ -590,6 +592,11 @@ async function renderMe(){
         <button class="primary" id="bind" style="margin-top:12px">绑定邮箱，保住我的穿搭</button>
         <button class="ghost" id="signin">我有账号，去登录</button>`}
   </div>
+    ${UID===ADMIN?`<div class="card">
+    <label>站主</label>
+    <div style="font-size:13px;color:#8a7f76;line-height:1.8">这块只有你能看见。</div>
+    <button class="ghost" id="toreview" style="color:#c0553b;text-align:left;padding:10px 0 0">审核台${pend?'（'+pend+' 条待审）':'（暂无待审）'}</button>
+  </div>`:''}
 <p class="tip">我传的（${list.length}）</p>
   <div class="grid" style="padding-bottom:16px">
     ${list.length?list.map(myCell).join(''):'<div class="empty">还没传过</div>'}
@@ -604,6 +611,8 @@ async function renderMe(){
   });
   const ep=document.getElementById('editp');
   if(ep)ep.onclick=editProfile;
+  const tr=document.getElementById('toreview');
+  if(tr)tr.onclick=()=>location.hash='#/review';
   const bd=document.getElementById('bind'),si=document.getElementById('signin'),so=document.getElementById('signout');
   if(bd)bd.onclick=bindSheet;
   if(si)si.onclick=loginSheet;
