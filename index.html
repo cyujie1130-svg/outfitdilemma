@@ -578,6 +578,7 @@ async function renderMe(){
     <label>昵称</label><div style="font-size:16px;font-weight:600">${esc(PROFILE.nickname)}</div>
     <label>身材档案</label>
     <div style="font-size:14px;line-height:1.9">身高 ${PROFILE.height_cm}cm（展示为 ${band(PROFILE.height_cm)}）<br>体重 ${PROFILE.weight_min}–${PROFILE.weight_max}kg<br>体型 ${esc(PROFILE.body_type)}</div>
+      <button class="ghost" id="editp" style="color:#8a7f75;text-align:left;padding:10px 0 0">编辑档案</button>
   </div>
     <div class="card">
     <label>账号</label>
@@ -600,6 +601,8 @@ async function renderMe(){
     const b=document.getElementById('d_'+o.id);
     if(b)b.onclick=()=>delOutfit(o);
   });
+  const ep=document.getElementById('editp');
+  if(ep)ep.onclick=editProfile;
   const bd=document.getElementById('bind'),si=document.getElementById('signin'),so=document.getElementById('signout');
   if(bd)bd.onclick=bindSheet;
   if(si)si.onclick=loginSheet;
@@ -609,6 +612,45 @@ async function renderMe(){
     location.reload();
   };
 }
+/* ---------- 编辑档案 ---------- */
+function editProfile(){
+  const sh=document.createElement('div');
+  sh.className='sheet';
+  sh.innerHTML=`<div>
+    <h3>编辑档案</h3><p>改完只影响以后传的那几套，之前发的不变</p>
+    <label>昵称</label>
+    <input id="pn" maxlength="12" value="${esc(PROFILE.nickname)}">
+    <div class="row">
+      <div><label>身高 cm</label><input id="ph" type="number" inputmode="numeric" value="${PROFILE.height_cm}"></div>
+      <div><label>体型</label><select id="pt">${BT.map(t=>`<option${t===PROFILE.body_type?' selected':''}>${t}</option>`).join('')}</select></div>
+    </div>
+    <div class="row">
+      <div><label>体重下限 kg</label><input id="pw1" type="number" inputmode="numeric" value="${PROFILE.weight_min}"></div>
+      <div><label>体重上限 kg</label><input id="pw2" type="number" inputmode="numeric" value="${PROFILE.weight_max}"></div>
+    </div>
+    <button class="primary" id="ok">保存</button>
+    <button class="ghost" id="no">取消</button>
+  </div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('#no').onclick=()=>sh.remove();
+  sh.querySelector('#ok').onclick=async()=>{
+    const nickname=sh.querySelector('#pn').value.trim()||'匿名';
+    const height_cm=+sh.querySelector('#ph').value;
+    const body_type=sh.querySelector('#pt').value;
+    const weight_min=+sh.querySelector('#pw1').value;
+    const weight_max=+sh.querySelector('#pw2').value;
+    if(!height_cm||!weight_min||!weight_max){toast('身高体重都得填');return;}
+    if(height_cm<100||height_cm>220){toast('身高填 100–220 之间');return;}
+    if(weight_max<weight_min){toast('体重上限得大于下限');return;}
+    const btn=sh.querySelector('#ok');btn.disabled=true;btn.textContent='保存中…';
+    const {error}=await sb.from('profiles').update({nickname,height_cm,weight_min,weight_max,body_type}).eq('id',UID);
+    if(error){toast('保存失败：'+error.message);btn.disabled=false;btn.textContent='保存';return;}
+    PROFILE={...PROFILE,nickname,height_cm,weight_min,weight_max,body_type};
+    sh.remove();toast('档案已更新');
+    renderMe();
+  };
+}
+
 
 /* ---------- 账号：绑定 / 登录 ---------- */
 function authErr(m){
