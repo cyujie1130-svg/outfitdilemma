@@ -246,11 +246,19 @@ function renderSetup(){
   app.innerHTML=`
   <div class="hero"><h1>侧写</h1><p>先花 30 秒，填一下你的身材。以后每次传都自动带上</p></div>
   <div class="card">
+    <label>邮箱</label>
+    <input id="le" type="email" inputmode="email" placeholder="已有账号填邮箱，没有可留空" autocomplete="email">
+    <label>密码</label>
+    <input id="lp" type="password" placeholder="密码" autocomplete="current-password">
+    <button class="primary" id="login">登录已有账号</button>
+    <button class="ghost" id="guest">先逛逛，用游客身份</button>
+  </div>
+  <div class="card">
     <label>昵称</label>
     <input id="nick" placeholder="随便叫什么都行" maxlength="12">
     <div class="row">
       <div><label>身高 cm</label><input id="h" type="number" inputmode="numeric" placeholder="168"></div>
-            <div><label>体型</label>
+      <div><label>体型</label>
         <select id="bt">${BT.map(t=>`<option>${t}</option>`).join('')}<option value="__secret">保密</option><option value="__other">其他（自己写）</option></select>
         <input id="btx" maxlength="8" placeholder="比如 溜肩窄胯" style="display:none;margin-top:6px">
       </div>
@@ -262,9 +270,23 @@ function renderSetup(){
     <button class="primary" id="save">保存，开始</button>
   </div>
   <p class="tip">展示时只显示区间（如 166–170cm / 50–55kg），不显示精确数字</p>`;
-    const bts=document.getElementById('bt'),btx=document.getElementById('btx');
+  const bts=document.getElementById('bt'),btx=document.getElementById('btx');
   bts.onchange=()=>{btx.style.display=bts.value==='__other'?'block':'none';if(bts.value==='__other')btx.focus();};
-document.getElementById('save').onclick=async()=>{
+  document.getElementById('guest').onclick=()=>{
+    document.getElementById('le').value='';
+    document.getElementById('lp').value='';
+    document.getElementById('nick').focus();
+  };
+  document.getElementById('login').onclick=async()=>{
+    const email=document.getElementById('le').value.trim();
+    const p=document.getElementById('lp').value;
+    if(!email||!p){toast('先填邮箱和密码；不想登录就点下面「先逛逛」');return;}
+    const btn=document.getElementById('login');btn.disabled=true;btn.textContent='登录中…';
+    const {error}=await sb.auth.signInWithPassword({email,password:p});
+    if(error){toast(authErr(error.message));btn.disabled=false;btn.textContent='登录已有账号';return;}
+    location.reload();
+  };
+  document.getElementById('save').onclick=async()=>{
     const nickname=document.getElementById('nick').value.trim()||'匿名';
     const height_cm=+document.getElementById('h').value;
     let body_type=bts.value;
@@ -280,6 +302,7 @@ document.getElementById('save').onclick=async()=>{
     location.hash='#/';route();
   };
 }
+
 
 /* ---------- 广场 ---------- */
 const FEED={key:'',sort:'new',rows:[],shown:0,done:false,loading:false};
