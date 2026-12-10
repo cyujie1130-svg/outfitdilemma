@@ -246,14 +246,6 @@ function renderSetup(){
   app.innerHTML=`
   <div class="hero"><h1>侧写</h1><p>先花 30 秒，填一下你的身材。以后每次传都自动带上</p></div>
   <div class="card">
-    <label>邮箱</label>
-    <input id="le" type="email" inputmode="email" placeholder="已有账号填邮箱，没有可留空" autocomplete="email">
-    <label>密码</label>
-    <input id="lp" type="password" placeholder="密码" autocomplete="current-password">
-    <button class="primary" id="login">登录已有账号</button>
-    <button class="ghost" id="guest">先逛逛，用游客身份</button>
-  </div>
-  <div class="card">
     <label>昵称</label>
     <input id="nick" placeholder="随便叫什么都行" maxlength="12">
     <div class="row">
@@ -268,6 +260,14 @@ function renderSetup(){
       <div><label>体重上限 kg</label><input id="wmax" type="number" inputmode="numeric" placeholder="55"></div>
     </div>
     <button class="primary" id="save">保存，开始</button>
+  </div>
+  <div class="card">
+    <label>邮箱</label>
+    <input id="le" type="email" inputmode="email" placeholder="已有账号填邮箱，没有可留空" autocomplete="email">
+    <label>密码</label>
+    <input id="lp" type="password" placeholder="密码" autocomplete="current-password">
+    <button class="primary" id="login">登录已有账号</button>
+    <button class="ghost" id="guest">先逛逛，用游客身份</button>
   </div>
   <p class="tip">展示时只显示区间（如 166–170cm / 50–55kg），不显示精确数字</p>`;
   const bts=document.getElementById('bt'),btx=document.getElementById('btx');
@@ -302,8 +302,6 @@ function renderSetup(){
     location.hash='#/';route();
   };
 }
-
-
 /* ---------- 广场 ---------- */
 const FEED={key:'',sort:'new',rows:[],shown:0,done:false,loading:false};
 const PAGE=12, BATCH=24;
