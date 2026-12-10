@@ -99,6 +99,25 @@ input:focus,textarea:focus{border-color:#E8A08E}
 .tip{font-size:11px;color:#a89c90;line-height:1.8;padding:0 20px 10px}
 .reportlink{text-align:center;padding:18px 20px 30px}
 .reportlink button{background:none;border:none;color:#8a7f75;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px 2px}
+/* 美化补丁 v2 · 编辑版 */
+body{background:#FFFFFF}
+.bar{background:#FFFFFF}
+.brand,.title,.hero h1{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-weight:800;letter-spacing:-.5px}
+.hero h1{font-size:32px;line-height:1.15;letter-spacing:-1px}
+.hero p{font-size:12.5px;letter-spacing:.3px}
+.card{border-radius:0;box-shadow:none;border:1px solid #E7E2DC}
+.cell{border-radius:0;box-shadow:none;border:1px solid #E7E2DC}
+.grid{gap:8px;padding:0 12px}
+.thumb{aspect-ratio:4/5;background-color:#F2EDE8}
+.meta{font-size:13px;font-weight:600;color:#2b2b2b;letter-spacing:-.2px}
+.meta3{padding:0 10px 2px;font-size:11px;color:#8a7f76}
+.meta2{font-size:11px;color:#a89c90}
+.meta2 b{color:#C0472B;font-size:12px}
+.primary{border-radius:0;letter-spacing:1.5px;background:#111}
+.chip,.fchip{border-radius:0}
+.bigimg,.scorebox{border-radius:0}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cell{animation:rise .3s ease both}
 </style>
 </head>
 <body>
@@ -376,9 +395,11 @@ function groupCell(g){
   const c=g.items[0];
   return `<a class="cell" href="#/ta/${g.owner}">
     <div class="thumb" style="background-image:url('${esc(c.image_urls[0])}')"><span class="gcount">TA 的 ${g.items.length} 套</span></div>
-    <div class="meta">${band(c.height_cm)} · ${esc(c.body_type)}</div>
+    <div class="meta">${band(c.height_cm)}</div>
+    <div class="meta3">${c.weight_min}–${c.weight_max}kg · ${esc(c.body_type)}</div>
     <div class="meta2">点开看 TA 的全部</div>
   </a>`;
+
 }
 
 async function renderTa(uid){
@@ -393,9 +414,10 @@ async function renderTa(uid){
 }
 
 function cell(o){
-  return `<a class="cell" href="#/outfit/${o.id}">
+   return `<a class="cell" href="#/outfit/${o.id}">
     <div class="thumb" style="background-image:url('${esc(o.image_urls[0])}')"></div>
-    <div class="meta">${band(o.height_cm)} · ${esc(o.body_type)}</div>
+    <div class="meta">${band(o.height_cm)}</div>
+    <div class="meta3">${o.weight_min}–${o.weight_max}kg · ${esc(o.body_type)}</div>
     <div class="meta2">${o.rating_count?'<b>'+o.avg_score+'</b> · '+o.rating_count+' 条建议':ago(o.created_at)}</div>
   </a>`;
 }
@@ -403,7 +425,8 @@ function cell(o){
 function myCell(o){
   return `<div class="cell">
     <a href="#/outfit/${o.id}"><div class="thumb" style="background-image:url('${esc(o.image_urls[0])}')"></div></a>
-    <div class="meta">${band(o.height_cm)} · ${esc(o.body_type)}</div>
+    <div class="meta">${band(o.height_cm)}</div>
+    <div class="meta3">${o.weight_min}–${o.weight_max}kg · ${esc(o.body_type)}</div>
     <div class="meta2">${o.status&&o.status!=='approved'?'<b style="color:#a8763c">审核中</b> · 通过后才上广场':(o.rating_count?'<b>'+o.avg_score+'</b> · '+o.rating_count+' 条建议':ago(o.created_at))}</div>
     <div class="delrow"><button id="d_${o.id}">删除</button></div>
   </div>`;
